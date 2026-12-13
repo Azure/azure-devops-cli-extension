@@ -23,8 +23,8 @@ logger = get_logger(__name__)
 
 
 def create_work_item(work_item_type, title, description=None, assigned_to=None, area=None,
-                      iteration=None, reason=None, discussion=None, fields=None, open=False,  # pylint: disable=redefined-builtin
-                      organization=None, project=None, detect=None, markdown_fields=None):
+                     iteration=None, reason=None, discussion=None, fields=None, open=False,  # pylint: disable=redefined-builtin
+                     organization=None, project=None, detect=None, markdown_fields=None):
     r"""Create a work item.
     :param work_item_type: Name of the work item type (e.g. Bug).
     :type work_item_type: str
@@ -47,6 +47,7 @@ def create_work_item(work_item_type, title, description=None, assigned_to=None, 
     Refer https://aka.ms/azure-devops-cli-field-api for more details on fields.
     :type fields: [str]
     :param markdown_fields: Space separated list of multiline field reference names to format as Markdown.
+    Once a field is saved as Markdown, it cannot be switched back to HTML.
     :type markdown_fields: [str]
     :param open: Open the work item in the default web browser.
     :type open: bool
