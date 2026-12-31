@@ -18,8 +18,8 @@ class ApiResourceLocation(Model):
         'resource_name': {'key': 'resourceName', 'type': 'str'},
         'route_template': {'key': 'routeTemplate', 'type': 'str'},
         'resource_version': {'key': 'resourceVersion', 'type': 'int'},
-        'min_version': {'key': 'minVersion', 'type': 'float'},
-        'max_version': {'key': 'maxVersion', 'type': 'float'},
+        'min_version': {'key': 'minVersion', 'type': 'str'},
+        'max_version': {'key': 'maxVersion', 'type': 'str'},
         'released_version': {'key': 'releasedVersion', 'type': 'str'},
     }
 

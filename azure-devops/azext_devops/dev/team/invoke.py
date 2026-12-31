@@ -9,7 +9,7 @@ from knack.util import CLIError
 
 from azext_devops.dev.common.services import (resolve_instance,
                                               get_connection)
-from azext_devops.devops_sdk.client import Client
+from azext_devops.devops_sdk.client import Client, parse_api_version
 
 
 logger = get_logger(__name__)
@@ -28,7 +28,7 @@ def invoke(area=None, resource=None,
            out_file=None,
            organization=None, detect=None):
     logger.info('route_parameter received is %s', route_parameters)
-    version = apiVersionToFloat(api_version)
+    version = parse_api_version(api_version)
 
     organization = resolve_instance(detect=detect, organization=organization)
     connection = get_connection(organization)
@@ -82,12 +82,12 @@ def invoke(area=None, resource=None,
 
     # there can be multiple resource/ area with different version so this version comparision is needed
     location_id = ''
-    current_version = 0.0
+    current_version = ()
     resource_locations = client._get_resource_locations(all_host_types=True)
     for resource_location in resource_locations:
         if (resource.lower() == resource_location.resource_name.lower() and
                 area.lower() == resource_location.area.lower()):
-            current_maxVersion = float(resource_location.max_version)
+            current_maxVersion = parse_api_version(resource_location.max_version)
             if current_maxVersion > current_version and version >= current_version:
                 location_id = resource_location.id
                 current_version = current_maxVersion
@@ -133,11 +133,6 @@ def invoke(area=None, resource=None,
             for chunk in client._client.stream_download(response, callback=None):
                 f.write(chunk)
 
-
-def apiVersionToFloat(apiVersion):
-    apiVersion = apiVersion.replace('-preview', '')
-
-    return float(apiVersion)
 
 
 def stringToDict(inputList):
