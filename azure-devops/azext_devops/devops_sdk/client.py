@@ -23,6 +23,31 @@ from ._file_cache import OPTIONS_CACHE as OPTIONS_FILE_CACHE
 logger = logging.getLogger(__name__)
 
 
+def parse_api_version(value):
+    """Parse an API version into a comparable tuple of ints.
+
+    Resource locations advertise versions such as ``7.1`` but some servers
+    report three-part versions such as ``7.1.1``, which cannot be compared
+    by casting to ``float``. Accepts strings (optionally with a
+    ``-preview`` suffix), ints and floats, and returns ``()`` for ``None``.
+    Trailing zero components are dropped so ``7.1.0`` equals ``7.1``.
+    """
+    if value is None:
+        return ()
+    text = str(value).strip().lower().split('-', 1)[0]
+    parts = [int(part) for part in text.split('.') if part]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def _format_api_version(parts):
+    # API versions are sent as at least "major.minor".
+    padded = list(parts) + [0] * max(0, 2 - len(parts))
+    return '.'.join(str(part) for part in padded)
+
+
+
 class Client(object):
     """Client.
     :param str base_url: Service URL
@@ -203,34 +228,35 @@ class Client(object):
     def _negotiate_request_version(location, version):
         if location is None or version is None:
             return version
-        pattern = r'(\d+(\.\d)?)(-preview(.(\d+))?)?'
+        pattern = r'(\d+(?:\.\d+)*)(-preview(?:\.(\d+))?)?'
         match = re.match(pattern, version)
-        requested_api_version = match.group(1)
-        if requested_api_version is not None:
-            requested_api_version = float(requested_api_version)
-        if location.min_version > requested_api_version:
+        requested_api_version = parse_api_version(match.group(1))
+        min_version = parse_api_version(location.min_version)
+        max_version = parse_api_version(location.max_version)
+        if min_version and min_version > requested_api_version:
             # Client is older than the server. The server no longer supports this
             # resource (deprecated).
             return
-        elif location.max_version < requested_api_version:
+        elif max_version and max_version < requested_api_version:
             # Client is newer than the server. Negotiate down to the latest version
             # on the server
-            negotiated_version = str(location.max_version)
-            if float(location.released_version) < location.max_version:
+            negotiated_version = _format_api_version(max_version)
+            released_version = parse_api_version(location.released_version)
+            if released_version and released_version < max_version:
                 negotiated_version += '-preview'
             return negotiated_version
         else:
             # We can send at the requested api version. Make sure the resource version
             # is not bigger than what the server supports
             negotiated_version = match.group(1)
-            is_preview = match.group(3) is not None
+            is_preview = match.group(2) is not None
             if is_preview:
                 negotiated_version += '-preview'
-                if match.group(5) is not None:
-                    if location.resource_version < int(match.group(5)):
+                if match.group(3) is not None:
+                    if location.resource_version < int(match.group(3)):
                         negotiated_version += '.' + str(location.resource_version)
                     else:
-                        negotiated_version += '.' + match.group(5)
+                        negotiated_version += '.' + match.group(3)
             return negotiated_version
 
     @staticmethod
